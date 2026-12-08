@@ -2,20 +2,14 @@
   "bannersDesktop": [
     {
       "imagem": "banner-imagens-pc/1796741390213-creche.jpg",
-      "link": "",
+      "link": "https://estampartypaperbase.github.io/estamparty-catalogo/?cat=Agenda+Creche+Maternal",
       "nomeArquivo": "1796741390213-creche.jpg",
       "sha": "9c7b20486acb7321697ceb999fdd1f8877c3e33f"
     },
     {
       "imagem": "banner-imagens-pc/1796741575700-escolar.jpg",
-      "link": "",
+      "link": "https://estampartypaperbase.github.io/estamparty-catalogo/?cat=Agenda+Escolar",
       "nomeArquivo": "1796741575700-escolar.jpg",
-      "sha": "ee8f2fe2ebf2ba8d27c6649c6993b1b4fc9dc0b5"
-    },
-    {
-      "imagem": "banner-imagens-pc/1796741658136-escolar.jpg",
-      "link": "",
-      "nomeArquivo": "1796741658136-escolar.jpg",
       "sha": "ee8f2fe2ebf2ba8d27c6649c6993b1b4fc9dc0b5"
     }
   ],
