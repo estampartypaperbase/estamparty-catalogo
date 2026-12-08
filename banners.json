@@ -13,5 +13,18 @@
       "sha": "ee8f2fe2ebf2ba8d27c6649c6993b1b4fc9dc0b5"
     }
   ],
-  "bannersMobile": []
+  "bannersMobile": [
+    {
+      "imagem": "banner-imagens-mobile/1796742374677-Agenda-Creche-2027-Colorida-e-Divertida-resultado.jpg",
+      "link": "",
+      "nomeArquivo": "1796742374677-Agenda-Creche-2027-Colorida-e-Divertida-resultado.jpg",
+      "sha": "0964d3a050e212cc9768e99ad8d7e46a69149da6"
+    },
+    {
+      "imagem": "banner-imagens-mobile/1796742380581-Agendas-Escolares-2027-com-Chaveirinho-resultado.jpg",
+      "link": "",
+      "nomeArquivo": "1796742380581-Agendas-Escolares-2027-com-Chaveirinho-resultado.jpg",
+      "sha": "d975d71119dcdf0446dc88815b5cd3d754f4586a"
+    }
+  ]
 }
