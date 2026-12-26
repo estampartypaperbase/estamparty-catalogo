@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /dashboard.html
+Disallow: /bookmarklet.html
+Disallow: /public/
 
-Sitemap: https://estampartypaperbase.github.io/estamparty-catalogo/sitemap.xml
+Sitemap: https://estamparty.com.br/sitemap.xml
