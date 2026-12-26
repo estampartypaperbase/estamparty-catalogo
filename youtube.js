@@ -46,14 +46,17 @@ async function buscarVideosDaPlaylist(playlistId) {
   }));
 }
 
+const ytEscape = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[char]));
+function ytSafeImage(value) { try { const url=new URL(value); return url.protocol==="https:" && (url.hostname==="i.ytimg.com" || url.hostname==="img.youtube.com" || url.hostname.endsWith(".ytimg.com")) ? ytEscape(url.href) : ""; } catch { return ""; } }
 function criarCardVideo(video) {
+  if (!/^[A-Za-z0-9_-]{11}$/.test(video.id)) return "";
   return `
     <article class="yt-card">
       <div class="yt-card-video" data-id="${video.id}">
-        <img src="${video.thumb}" alt="${video.titulo}" style="width:100%;height:100%;object-fit:cover;cursor:pointer;">
+        <img src="${ytSafeImage(video.thumb)}" alt="${ytEscape(video.titulo)}" style="width:100%;height:100%;object-fit:cover;cursor:pointer;">
       </div>
       <div class="yt-card-info">
-        <p class="yt-card-titulo">${video.titulo}</p>
+        <p class="yt-card-titulo">${ytEscape(video.titulo)}</p>
         <a class="yt-card-link" href="https://www.youtube.com/watch?v=${video.id}" target="_blank" rel="noopener noreferrer">Ver no YouTube ↗</a>
       </div>
     </article>
@@ -92,8 +95,9 @@ async function iniciar() {
     grid.innerHTML = videos.map(criarCardVideo).join("");
     ativarPlayNoClique();
   } catch (erro) {
-    grid.innerHTML = `<div class="yt-erro">Não foi possível carregar os vídeos: ${erro.message}</div>`;
+    grid.innerHTML = `<div class="yt-erro">Não foi possível carregar os vídeos: ${ytEscape(erro.message)}</div>`;
   }
 }
 
 iniciar();
+

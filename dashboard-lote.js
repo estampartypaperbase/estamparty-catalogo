@@ -197,7 +197,7 @@
     const alvos = itensLote.filter(i => i.mudou && i.marcadoPreco);
     if (!alvos.length) return;
     const mapa = new Map(alvos.map(i => [String(i.existenteId), i.preco]));
-    produtos = produtos.map(p => mapa.has(String(p.id)) ? { ...p, preco: mapa.get(String(p.id)) } : p);
+    produtos = produtos.map(p => mapa.has(String(p.id)) ? { ...p, preco: mapa.get(String(p.id)), precoMax: mapa.get(String(p.id)), ...(Array.isArray(p.opcoesML)? {opcoesML:p.opcoesML.map(o=>({...o,preco:mapa.get(String(p.id))}))}: {}) } : p);
     salvarProdutos(produtos);
     renderizarLista();
     popularSelectProdutos();
@@ -225,3 +225,4 @@
     await publicarAutomatico(`${n} produto(s) adicionado(s) em "${cat}". Agora, em Produtos, marque os que são da mesma categoria e clique em "Aplicar categoria".`, "statusLote");
   });
 })();
+

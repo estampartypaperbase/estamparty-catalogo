@@ -5,11 +5,12 @@
 const STORAGE_KEY = "estamparty_produtos";
 const CATS_KEY = "estamparty_categorias";
 let categoriasLista = (function () { try { return JSON.parse(localStorage.getItem(CATS_KEY) || "[]"); } catch (e) { return []; } })();
-function guardarCategorias(dados) { if (dados && Array.isArray(dados.categorias)) { categoriasLista = dados.categorias; try { localStorage.setItem(CATS_KEY, JSON.stringify(categoriasLista)); } catch (e) {} } }
+let inventarioML=null;
+function guardarCategorias(dados) { inventarioML=dados?.inventarioML||null; if (dados && Array.isArray(dados.categorias)) { categoriasLista = dados.categorias; try { localStorage.setItem(CATS_KEY, JSON.stringify(categoriasLista)); } catch (e) {} } }
 const CONFIG_KEY = "estamparty_github_config";
 
 // Troque pelo link da sua function depois de publicar na Vercel (veja o COMO_USAR.md)
-const API_BUSCA_ML = "https://estamparty-ml-proxy.vercel.app/api/buscar-produto";
+// Consulta externa desativada: somente exportação oficial ou cadastro manual.
 
 function carregarConfig() {
   try { return JSON.parse(localStorage.getItem(CONFIG_KEY)) || {}; }
@@ -110,12 +111,12 @@ async function carregarProdutos() {
 // Publica a lista no GitHub logo depois de salvar ou excluir (se a conexão estiver configurada)
 function gerarSitemap(repo) {
   const [dono, nome] = String(repo || "estampartypaperbase/estamparty-catalogo").split("/");
-  const base = `https://${dono}.github.io/${nome}/`;
+  const base = "https://estamparty.com.br/";
   const hoje = new Date().toISOString().slice(0, 10);
   const paginas = ["", "sobre.html", "faq.html", "contato.html", "youtube.html", "jesus.html", "politica-trocas.html", "vendas-fora-ml.html", "privacidade.html"];
   const cats = Array.from(new Set(produtos.map(p => (p.categoria || "").trim()))).filter(c => c && c !== "Sem categoria").sort((a, b) => a.localeCompare(b, "pt-BR"));
   const urls = paginas.map(p => ({ loc: base + p, prio: p === "" ? "1.0" : "0.6" }))
-    .concat(cats.map(c => ({ loc: base + "?cat=" + encodeURIComponent(c), prio: "0.8" })));
+    .concat(produtos.map(p=>({loc:base+"produto.html?id="+encodeURIComponent(p.id),prio:"0.7"})));
   return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     urls.map(u => `  <url><loc>${u.loc}</loc><lastmod>${hoje}</lastmod><priority>${u.prio}</priority></url>`).join("\n") + "\n</urlset>\n";
 }
@@ -129,7 +130,7 @@ async function publicarAutomatico(textoOk, idAlvo) {
   }
   if (alvo) alvo.textContent = "Publicando no GitHub...";
   try {
-    await publicarNoGitHub("produtos.json", { produtos, categorias: categoriasLista });
+    await publicarNoGitHub("produtos.json", { produtos, categorias: categoriasLista, ...(inventarioML?{inventarioML}: {}) });
     // sitemap com as páginas de categoria (ajuda o Google); se falhar, não atrapalha o resto
     try { await publicarNoGitHub("sitemap.xml", gerarSitemap(config.repo)); } catch (e) { /* ignora */ }
     if (alvo) alvo.textContent = "✅ " + textoOk + " O site atualiza em 1 a 2 minutos.";
@@ -224,7 +225,14 @@ form.addEventListener("submit", (e) => {
 
   const editandoIdAntes = editandoId;
   if (editandoId) {
-    produtos = produtos.map(p => (p.id === editandoId ? dados : p));
+    produtos = produtos.map(p => {
+      if (p.id !== editandoId) return p;
+      const merged={...p,...dados};
+      if(p.linkML!==dados.linkML){delete merged.mlIds;delete merged.grupoML;delete merged.opcoesML;delete merged.precoMax}
+      else if(Number(p.preco)!==Number(dados.preco)){merged.precoMax=dados.preco;if(Array.isArray(merged.opcoesML))merged.opcoesML=merged.opcoesML.map(o=>({...o,preco:dados.preco}))}
+      if(p.imagem!==dados.imagem&&dados.imagem)delete merged.fotoReferencia;
+      return merged;
+    });
   } else {
     produtos.push(dados);
   }
@@ -238,41 +246,10 @@ form.addEventListener("submit", (e) => {
 
 btnCancelar.addEventListener("click", limparForm);
 
-document.getElementById("btnBuscarML").addEventListener("click", async () => {
-  const link = document.getElementById("f_linkBusca").value.trim();
-  const status = document.getElementById("statusBusca");
-
-  if (!link) {
-    status.textContent = "Cole um link do anúncio primeiro.";
-    return;
-  }
-
-  if (API_BUSCA_ML.includes("SEU-PROJETO-ML-PROXY")) {
-    status.textContent = "⚠️ A busca automática ainda não foi configurada (veja o COMO_USAR.md).";
-    return;
-  }
-
-  status.textContent = "Buscando dados no Mercado Livre...";
-
-  try {
-    const resposta = await fetch(`${API_BUSCA_ML}?link=${encodeURIComponent(link)}`);
-    const dados = await resposta.json();
-
-    if (dados.erro) {
-      status.textContent = "❌ " + dados.erro;
-      return;
-    }
-
-    document.getElementById("f_nome").value = dados.nome || "";
-    document.getElementById("f_preco").value = dados.preco || "";
-    document.getElementById("f_imagem").value = dados.imagem || "";
-    document.getElementById("f_descricao").value = dados.descricao || "";
-    document.getElementById("f_linkML").value = link;
-
-    status.textContent = "✅ Dados encontrados! Confira e ajuste o que precisar antes de salvar.";
-  } catch (erro) {
-    status.textContent = "❌ Não consegui buscar. Verifique o link e tente de novo.";
-  }
+document.getElementById("btnBuscarML").addEventListener("click", () => {
+ const link=document.getElementById("f_linkBusca").value.trim();const status=document.getElementById("statusBusca");
+ const id=link.match(/MLB-?(\d+)/i)?.[1];const p=id&&produtos.find(x=>String(x.linkML||"").includes(id)||(x.mlIds||[]).includes("MLB"+id));
+ if(p){preencherForm(p);status.textContent="Produto encontrado no catálogo local."}else{status.textContent="Use o inventário oficial ou cadastre manualmente. Nenhuma consulta foi enviada ao Mercado Livre."}
 });
 
 lista.addEventListener("click", (e) => {
@@ -324,7 +301,7 @@ document.getElementById("btnPublicar").addEventListener("click", async () => {
   const status = document.getElementById("statusPublicar");
   status.textContent = "Publicando no GitHub...";
   try {
-    await publicarNoGitHub("produtos.json", { produtos, categorias: categoriasLista });
+    await publicarNoGitHub("produtos.json", { produtos, categorias: categoriasLista, ...(inventarioML?{inventarioML}: {}) });
     status.textContent = "✅ Publicado! O site atualiza em 1-2 minutos.";
   } catch (erro) {
     status.textContent = "❌ " + erro.message;
@@ -332,7 +309,7 @@ document.getElementById("btnPublicar").addEventListener("click", async () => {
 });
 
 document.getElementById("btnExportar").addEventListener("click", () => {
-  const conteudo = JSON.stringify({ produtos, categorias: categoriasLista }, null, 2);
+  const conteudo = JSON.stringify({ produtos, categorias: categoriasLista, ...(inventarioML?{inventarioML}: {}) }, null, 2);
   const blob = new Blob([conteudo], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -768,3 +745,4 @@ document.getElementById("btnPublicarAnalytics").addEventListener("click", async 
   if (config.repo) document.getElementById("cfg_repo").value = config.repo;
   if (config.token) document.getElementById("cfg_token").value = config.token;
 })();
+
